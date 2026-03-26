@@ -1,0 +1,16 @@
+{
+  "name": "clockin-miniprogram",
+  "version": "1.0.0",
+  "description": "一个用于日常打卡记录的微信小程序",
+  "main": "app.js",
+  "scripts": {
+    "test": "echo \"No test specified\""
+  },
+  "keywords": [
+    "wechat",
+    "miniprogram",
+    "clockin"
+  ],
+  "author": "",
+  "license": "MIT"
+}

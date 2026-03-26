@@ -1,0 +1,36 @@
+<view wx:if="{{visible}}" class="dialog-overlay" bindtap="onOverlayTap">
+  <view class="dialog-content" catchtap="noop">
+    <view class="dialog-title">新增打卡类型</view>
+
+    <view class="dialog-field">
+      <view class="dialog-label">类型名称</view>
+      <input
+        class="dialog-input"
+        maxlength="8"
+        placeholder="例如：背单词、冥想、喝水"
+        value="{{typeName}}"
+        bindinput="onTypeNameInput"
+      />
+    </view>
+
+    <view class="dialog-field">
+      <view class="dialog-label">选择图标</view>
+      <view class="icon-selector">
+        <view
+          wx:for="{{availableIcons}}"
+          wx:key="index"
+          class="icon-option {{selectedIcon === item ? 'selected' : ''}}"
+          catchtap="selectIcon"
+          data-icon="{{item}}"
+        >
+          <view class="icon-preview">{{item}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="dialog-actions">
+      <view class="dialog-btn cancel" catchtap="cancel">取消</view>
+      <view class="dialog-btn confirm" catchtap="confirm">保存</view>
+    </view>
+  </view>
+</view>

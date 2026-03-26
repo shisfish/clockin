@@ -1,0 +1,233 @@
+<view
+  class="container page-stage"
+  bindtouchstart="onStageTouch"
+  bindtouchmove="onStageTouch"
+  bindtouchend="onStageTouchEnd"
+  bindtouchcancel="onStageTouchEnd"
+>
+  <view class="card hero-card">
+    <view class="hero-top">
+      <view>
+        <view class="hero-title">每日打卡</view>
+        <view class="hero-subtitle">让每次坚持都看得见</view>
+      </view>
+      <view class="pill">{{todayLabel}}</view>
+    </view>
+
+    <view class="status-row hero-status-row">
+      <view class="status-chip {{todayCount > 0 ? 'done' : 'pending'}}">
+        {{todayCount > 0 ? '今日已记录 ' + todayCount + ' 次' : '今日还没开始'}}
+      </view>
+      <view class="status-text">上次打卡：{{lastClockInText}}</view>
+    </view>
+
+    <view class="stats-grid">
+      <view class="stat-box">
+        <view class="stat-value">{{streakCount}}</view>
+        <view class="stat-label">连续天数</view>
+      </view>
+      <view class="stat-box">
+        <view class="stat-value">{{todayCount}}</view>
+        <view class="stat-label">今日次数</view>
+      </view>
+      <view class="stat-box active">
+        <view class="stat-value">{{totalCount}}</view>
+        <view class="stat-label">累计记录</view>
+      </view>
+    </view>
+
+    <button class="primary-button hero-button" bindtap="openClockInModal">开始打卡</button>
+  </view>
+
+  <view class="card">
+    <view class="section-title">今日打卡内容</view>
+    <view class="section-subtitle">今天做了什么，会在这里持续累积</view>
+
+    <view wx:if="{{todayTypeSummary.length}}" class="summary-row">
+      <view wx:for="{{todayTypeSummary}}" wx:key="name" class="summary-chip">
+        {{item.icon}} {{item.name}} x{{item.count}}
+      </view>
+    </view>
+
+    <view wx:if="{{todayRecords.length}}">
+      <view wx:for="{{todayRecords}}" wx:key="id" class="record-item record-today">
+        <view class="record-main">
+          <view class="record-head">
+            <view class="record-left">
+              <view
+                class="record-icon"
+                style="background: {{item.dominantColor}}; color: {{item.colorText}};"
+              >
+                {{item.icon}}
+              </view>
+              <view class="record-content">
+                <view class="record-title-row">
+                  <view class="record-title">{{item.typeName}}</view>
+                  <view class="record-meta">
+                    <view class="record-time">{{item.time}}</view>
+                    <view
+                      class="more-dots"
+                      catchtap="showRecordMenu"
+                      data-id="{{item.id}}"
+                    >...</view>
+                  </view>
+                </view>
+                <view class="record-note">{{item.note || '这次没有填写文字内容'}}</view>
+              </view>
+            </view>
+          </view>
+
+          <view wx:if="{{item.images && item.images.length}}" class="record-image-list">
+            <image
+              wx:for="{{item.images}}"
+              wx:for-item="imageItem"
+              wx:key="*this"
+              class="record-image"
+              src="{{imageItem}}"
+              mode="aspectFill"
+              data-current="{{imageItem}}"
+              data-urls="{{item.images}}"
+              bindtap="previewRecordImage"
+            />
+          </view>
+
+        </view>
+      </view>
+    </view>
+
+    <view wx:else class="empty-tip">
+      今天的打卡内容还空着，先完成第一条吧。
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">色卡日历墙</view>
+    <view class="section-subtitle">更像月历海报的排布，日期更明显，色块更规整</view>
+
+    <view wx:if="{{mosaicDays.length}}" class="mosaic-grid">
+      <view class="mosaic-weekdays">
+        <view wx:for="{{calendarWeekdays}}" wx:key="*this" class="mosaic-weekday">{{item}}</view>
+      </view>
+      <view class="mosaic-calendar">
+        <view
+          wx:for="{{mosaicDays}}"
+          wx:key="dayKey"
+          class="mosaic-tile {{item.empty ? 'is-empty' : ''}} {{item.mocked ? 'is-mocked' : ''}}"
+          style="background: {{item.color}};"
+        >
+          <text class="mosaic-day">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:else class="empty-tip">
+      有了带图记录后，这里会逐渐长成一面马赛克色墙。
+    </view>
+  </view>
+
+  <canvas canvas-id="colorCanvas" class="hidden-canvas"></canvas>
+
+  <view class="mascot-layer" catchtouchmove="noop" catchtouchstart="noop">
+    <view
+      class="mascot-shell"
+      style="transform: translate3d({{mascotX}}px, {{mascotY}}px, 0) scaleX({{mascotFacing}});"
+    >
+      <view class="mascot mascot-{{mascotMode}}">
+        <view class="mascot-head"></view>
+        <view class="mascot-body" style="transform: rotate({{mascotTilt}}deg);">
+          <view class="mascot-arm mascot-arm-left"></view>
+          <view class="mascot-arm mascot-arm-right"></view>
+          <view class="mascot-torso"></view>
+          <view class="mascot-leg mascot-leg-left"></view>
+          <view class="mascot-leg mascot-leg-right"></view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{isClockInModalVisible}}" class="dialog-overlay" bindtap="closeClockInModal">
+    <view class="clockin-modal" catchtap="noop">
+      <view class="section-title">{{formTitle}}</view>
+      <view class="section-subtitle">{{formSubtitle}}</view>
+
+      <scroll-view class="type-scroll" scroll-x enable-flex>
+        <view class="type-chip-row">
+          <view
+            wx:for="{{clockTypes}}"
+            wx:key="name"
+            class="type-chip {{selectedType.name === item.name ? 'selected' : ''}}"
+            bindtap="selectType"
+            data-type="{{item}}"
+          >
+            <text class="type-chip-icon">{{item.icon}}</text>
+            <text class="type-chip-name">{{item.name}}</text>
+          </view>
+
+          <view class="type-chip add-chip" catchtap="showAddTypeDialog">
+            <text class="type-chip-icon">＋</text>
+            <text class="type-chip-name">新增</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <view class="current-type-banner">
+        <view class="current-type-icon">{{selectedType.icon}}</view>
+        <view>
+          <view class="current-type-title">当前类型：{{selectedType.name}}</view>
+          <view class="current-type-desc">写下这次完成了什么，会比“已打卡”更有价值</view>
+        </view>
+      </view>
+
+      <textarea
+        class="note-input"
+        maxlength="120"
+        placeholder="例如：跑步 5 公里 / 阅读 40 分钟并做了笔记 / 背完 30 个单词"
+        value="{{note}}"
+        bindinput="onNoteInput"
+      />
+
+      <view class="upload-bar">
+        <view class="upload-tip">图片记录（最多 3 张，自动压缩保存）</view>
+        <view class="upload-action" bindtap="chooseImages">上传图片</view>
+      </view>
+
+      <view wx:if="{{imageList.length}}" class="image-list">
+        <view wx:for="{{imageList}}" wx:key="*this" class="image-item">
+          <image
+            class="upload-image"
+            src="{{item}}"
+            mode="aspectFill"
+            data-current="{{item}}"
+            bindtap="previewImage"
+          />
+          <view class="remove-image" data-index="{{index}}" catchtap="removeImage">×</view>
+        </view>
+      </view>
+
+      <button class="primary-button" bindtap="clockIn">
+        {{editingRecordId ? '保存这次修改' : '记录这次打卡'}}
+      </button>
+      <button
+        wx:if="{{editingRecordId}}"
+        class="ghost-button"
+        bindtap="cancelEditing"
+      >
+        取消编辑
+      </button>
+      <button
+        wx:else
+        class="ghost-button"
+        bindtap="closeClockInModal"
+      >
+        关闭
+      </button>
+    </view>
+  </view>
+
+  <add-type-dialog
+    visible="{{isAddTypeDialogVisible}}"
+    bind:cancel="hideAddTypeDialog"
+    bind:confirm="onConfirmAddType"
+  />
+
+</view>

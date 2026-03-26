@@ -1,0 +1,13 @@
+{
+  "pages": [
+    "pages/index/index"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#EFF6FF",
+    "navigationBarTitleText": "每日打卡",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#EFF6FF"
+  },
+  "sitemapLocation": "sitemap.json"
+}
